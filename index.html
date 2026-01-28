@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POS بسيط</title>
+  <style>
+    body { font-family: Arial; background:#f2f2f2; margin:0; padding:20px; }
+    .box { background:white; padding:15px; border-radius:10px; margin-bottom:15px; }
+    input { padding:8px; margin:5px 0; width: 100%; }
+    button { padding:10px; border:0; border-radius:8px; background:#2563eb; color:white; cursor:pointer; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { border-bottom:1px solid #ddd; padding:8px; text-align:right; }
+    .row { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; }
+    @media(max-width:700px){ .row{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <h2>إضافة منتج</h2>
+    <div class="row">
+      <div>
+        <label>اسم المنتج</label>
+        <input id="name" placeholder="مثلاً: عصير">
+      </div>
+      <div>
+        <label>السعر</label>
+        <input id="price" type="number" placeholder="مثلاً: 5">
+      </div>
+      <div>
+        <label>الكمية (المخزون)</label>
+        <input id="stock" type="number" placeholder="مثلاً: 10">
+      </div>
+    </div>
+    <button onclick="addProduct()">إضافة</button>
+  </div>
+
+  <div class="box">
+    <h2>قائمة المنتجات</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>المنتج</th>
+          <th>السعر</th>
+          <th>المخزون</th>
+          <th>إضافة للسلة</th>
+        </tr>
+      </thead>
+      <tbody id="products"></tbody>
+    </table>
+  </div>
+
+  <div class="box">
+    <h2>سلة المشتريات</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>المنتج</th>
+          <th>السعر</th>
+          <th>حذف</th>
+        </tr>
+      </thead>
+      <tbody id="cart"></tbody>
+    </table>
+
+    <h3>المجموع: <span id="total">0</span></h3>
+    <button onclick="checkout()">إتمام البيع</button>
+  </div>
+
+<script>
+  // بيانات بسيطة داخل المصفوفات
+  let products = [];
+  let cart = [];
+
+  function addProduct(){
+    let name = document.getElementById("name").value.trim();
+    let price = Number(document.getElementById("price").value);
+    let stock = Number(document.getElementById("stock").value);
+
+    if(name === "" || price <= 0 || stock <= 0){
+      alert("أدخل اسم وسعر وكمية بشكل صحيح");
+      return;
+    }
+
+    products.push({name, price, stock});
+    document.getElementById("name").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("stock").value = "";
+
+    showProducts();
+  }
+
+  function showProducts(){
+    let tbody = document.getElementById("products");
+    tbody.innerHTML = "";
+
+    for(let i=0; i<products.length; i++){
+      let p = products[i];
+
+      tbody.innerHTML += `
+        <tr>
+          <td>${p.name}</td>
+          <td>${p.price}</td>
+          <td>${p.stock}</td>
+          <td><button onclick="addToCart(${i})">+ سلة</button></td>
+        </tr>
+      `;
+    }
+  }
+
+  function addToCart(index){
+    let p = products[index];
+
+    if(p.stock <= 0){
+      alert("المخزون انتهى!");
+      return;
+    }
+
+    cart.push({name: p.name, price: p.price});
+    p.stock -= 1;
+
+    showProducts();
+    showCart();
+  }
+
+  function showCart(){
+    let tbody = document.getElementById("cart");
+    tbody.innerHTML = "";
+    let total = 0;
+
+    for(let i=0; i<cart.length; i++){
+      total += cart[i].price;
+
+      tbody.innerHTML += `
+        <tr>
+          <td>${cart[i].name}</td>
+          <td>${cart[i].price}</td>
+          <td><button onclick="removeFromCart(${i})">حذف</button></td>
+        </tr>
+      `;
+    }
+
+    document.getElementById("total").innerText = total;
+  }
+
+  function removeFromCart(i){
+    // رجّع المنتج للمخزون
+    let item = cart[i];
+    let p = products.find(x => x.name === item.name);
+    if(p) p.stock += 1;
+
+    cart.splice(i, 1);
+    showProducts();
+    showCart();
+  }
+
+  function checkout(){
+    if(cart.length === 0){
+      alert("السلة فاضية");
+      return;
+    }
+    alert("تمت عملية البيع ✅ المجموع = " + document.getElementById("total").innerText);
+    cart = [];
+    showCart();
+  }
+</script>
+
+</body>
+</html>
